@@ -36,9 +36,9 @@ venv\Scripts\activate
 # Установите зависимости
 pip install -r requirements.txt
 
-# Установите FFmpeg
-# Скачайте с https://ffmpeg.org/download.html
-# Добавьте в PATH
+# Установите FFmpeg (нужен для распознавания и синтеза речи)
+winget install --id Gyan.FFmpeg -e
+# После установки перезапустите терминал, чтобы PATH обновился
 ```
 
 #### Linux/Mac:
@@ -64,25 +64,21 @@ brew install ffmpeg
 
 ```env
 TELEGRAM_BOT_TOKEN=ваш_токен_бота
-OPENAI_API_KEY=ваш_ключ_openai
+OPENAI_API_KEY=ваш_ключ_openai_или_proxyapi
+USE_PROXYAPI=true
 BOT_MODE=text
 DEFAULT_VOICE=alloy
+DB_PATH=data/embeddings.db
 LOG_LEVEL=INFO
 ```
 
+> Если у вас нет прямого доступа к OpenAI (например, из России), оставьте
+> `USE_PROXYAPI=true` и используйте ключ с [proxyapi.ru](https://proxyapi.ru)
+> вместо ключа OpenAI. Подробности — в [PROXYAPI_SETUP.md](PROXYAPI_SETUP.md).
+> Готовый шаблон переменных окружения — в [.env.example](.env.example).
+
 ### Шаг 4: Запуск
 
-#### Простой способ:
-```bash
-# Windows
-run.bat
-
-# Linux/Mac
-chmod +x run.sh
-./run.sh
-```
-
-#### Или вручную:
 ```bash
 python main.py
 ```
@@ -152,7 +148,7 @@ python main.py
 
 1. **Добавьте документы:**
    ```bash
-   # Поместите PDF или TXT файлы в:
+   # Поместите PDF, TXT, MD или DOCX файлы в:
    data/documents/
    ```
 
@@ -170,11 +166,10 @@ python main.py
 
 ## 📚 Документация
 
-- **[README.md](README.md)** - Полная документация
-- **[QUICKSTART.md](QUICKSTART.md)** - Детальный быстрый старт
-- **[EXAMPLES.md](EXAMPLES.md)** - Примеры использования
-- **[ARCHITECTURE.md](ARCHITECTURE.md)** - Архитектура проекта
-- **[CONTRIBUTING.md](CONTRIBUTING.md)** - Как внести вклад
+- **[Architecture.md](Architecture.md)** - Архитектура и пайплайн обработки запросов
+- **[RAG_GUIDE.md](RAG_GUIDE.md)** - Подробное руководство по базе знаний (RAG)
+- **[PROXYAPI_SETUP.md](PROXYAPI_SETUP.md)** - Настройка доступа к OpenAI через ProxyAPI (для РФ)
+- **[README_IMAGE_GENERATION.md](README_IMAGE_GENERATION.md)** - Генерация изображений (DALL-E)
 
 ## 🧪 Тестирование
 
@@ -212,10 +207,17 @@ dir .env # Windows
 ffmpeg -version
 
 # Если не установлен:
-# Windows: https://ffmpeg.org/download.html
+# Windows: winget install --id Gyan.FFmpeg -e
 # Linux: sudo apt-get install ffmpeg
 # Mac: brew install ffmpeg
 ```
+
+После установки на Windows **перезапустите терминал** (или всю IDE) — иначе
+уже открытая сессия не увидит обновлённый `PATH`.
+
+**Python 3.13+:** модуль `audioop` убрали из стандартной библиотеки, поэтому
+для конвертации аудио дополнительно нужен пакет `audioop-lts` (уже указан в
+`requirements.txt`).
 
 ### RAG не работает
 
@@ -272,38 +274,36 @@ project/
 ├── bot.py               # Инициализация
 ├── config.py            # Настройки
 ├── requirements.txt     # Зависимости
+├── .env.example         # Шаблон переменных окружения
 │
-├── handlers/            # Обработчики команд
-├── services/            # Сервисы (OpenAI, TTS, STT)
-├── rag/                 # RAG система
-├── utils/               # Утилиты
+├── handlers/            # Обработчики команд и сообщений Telegram
+├── services/            # Сервисы (OpenAI/ProxyAPI, роутинг, TTS, STT, Vision, DALL-E)
+├── rag/                 # RAG система (загрузка документов, индекс, поиск)
+├── utils/               # Утилиты (файлы, аудио, сессии, логирование)
 ├── tests/               # Автотесты
 ├── data/                # Данные
-│   └── documents/       # Документы для RAG
+│   ├── documents/       # Документы для RAG (.pdf, .txt, .md, .docx)
+│   └── chroma_db/       # Векторная база (создаётся автоматически)
 │
-└── docs/                # Документация
-    ├── README.md
-    ├── QUICKSTART.md
-    ├── EXAMPLES.md
-    └── ...
+└── *.md                 # Документация (см. раздел выше)
 ```
 
 ## 🛠️ Технологии
 
 - Python 3.10+
-- aiogram 3.x (Telegram)
-- OpenAI API (GPT-4o, Whisper, TTS, Vision)
-- LangChain (RAG)
+- pyTelegramBotAPI (Telegram, асинхронный режим)
+- OpenAI API / ProxyAPI (GPT-4o, Whisper, TTS, Vision, DALL-E)
+- LangChain + langchain-chroma (RAG)
 - ChromaDB (векторная БД)
+- ffmpeg/pydub (обработка голосовых сообщений)
 - pytest (тестирование)
 
 ## 🤝 Поддержка
 
 **Возникли вопросы?**
-1. Проверьте [README.md](README.md)
-2. Посмотрите [QUICKSTART.md](QUICKSTART.md)
-3. Изучите [EXAMPLES.md](EXAMPLES.md)
-4. Создайте Issue на GitHub
+1. Проверьте [Architecture.md](Architecture.md) и [RAG_GUIDE.md](RAG_GUIDE.md)
+2. Посмотрите логи бота (`bot.log`)
+3. Создайте Issue на GitHub
 
 ## 📝 Лицензия
 
